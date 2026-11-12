@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carto-Visor · Réplica de RadarMX con capas SSC</title>
+  
+  <!-- Google Fonts: Outfit (main) & JetBrains Mono (for codes/metrics) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- MapLibre GL JS -->
+  <link href="./maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.3.2/dist/maplibre-gl.js"></script>
+  
+  <!-- Custom styles -->
+  
+  <!-- Chart.js for beautiful analytics charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons (CDN) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" crossorigin src="./assets/index-Cgbr0aYJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BY5ESZUB.css">
+</head>
+<body>
+
+  <!-- Main Container -->
+  <div class="app-container">
+    
+    <!-- Top Header Navigation -->
+    <header class="main-header glass-card">
+      <div class="logo-area">
+        <div class="logo-icon-container" style="background: none; padding: 0; box-shadow: none; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <div style="height:48px;width:48px;border-radius:10px;background:var(--color-primary);display:flex;align-items:center;justify-content:center;color:#fff"><i data-lucide="map" style="width:26px;height:26px"></i></div>
+        </div>
+        <div class="logo-text">
+          <h1>Carto-Visor</h1>
+          <span>Proyecto académico · Réplica de RadarMX con capas SSC 2026</span>
+        </div>
+      </div>
+      
+      <!-- Search Box (Address / ZIP Code Search) -->
+      <div class="search-container">
+        <i data-lucide="search" class="search-icon"></i>
+        <input type="text" id="address-search" placeholder="Buscar calles, mercados o coordenadas en la CDMX..." autocomplete="off">
+        <button id="search-btn" class="btn btn-primary">Buscar</button>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="header-actions">
+        <div class="style-selector">
+          <select id="map-style" class="glass-select">
+            <option value="light" selected>Claro (Recomendado)</option>
+            <option value="dark">Oscuro Premium</option>
+            <option value="streets">Calles Voyager</option>
+          </select>
+        </div>
+        
+        <button id="btn-settings" class="btn-icon glass-card" title="Configuración de Token Mapbox">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Map Area (Fills the viewport background) -->
+    <main class="main-content">
+      <div id="map"></div>
+      
+      <!-- CONSOLIDATED LEFT CONTROL PANEL HUD (Floating on the map, left-top) -->
+      <div class="left-hud-panel">
+        
+        <!-- Accordion Item 1: Filtros de Búsqueda -->
+        <div class="hud-section" id="hud-section-filters">
+          <div class="hud-section-header" onclick="toggleHudSection('filters')">
+            <h4><i data-lucide="filter" class="text-primary"></i> Filtros de Búsqueda</h4>
+            <i data-lucide="chevron-down" class="toggle-icon"></i>
+          </div>
+          
+          <div class="hud-section-content">
+            <div class="filter-group" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label for="filter-alcaldia" class="hud-label" style="font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; font-weight: 600;">Alcaldía / Municipio</label>
+              <select id="filter-alcaldia" class="glass-select w-full" style="font-size:0.78rem; padding:0.4rem 0.8rem; height:36px; width: 100%;">
+                <option value="Todos">Todas las Alcaldías</option>
+                <option value="Cuauhtémoc">Cuauhtémoc</option>
+                <option value="Miguel Hidalgo">Miguel Hidalgo</option>
+                <option value="Álvaro Obregón">Álvaro Obregón</option>
+                <option value="Azcapotzalco">Azcapotzalco</option>
+                <option value="Coyoacán">Coyoacán</option>
+                <option value="Venustiano Carranza">Venustiano Carranza</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label for="filter-sector" class="hud-label" style="font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; font-weight: 600;">Sector Económico</label>
+              <select id="filter-sector" class="glass-select w-full" style="font-size:0.78rem; padding:0.4rem 0.8rem; height:36px; width: 100%;">
+                <option value="Todos">Todos los Sectores</option>
+                <option value="11">11 - Agropecuario y Pesca</option>
+                <option value="21">21 - Minería</option>
+                <option value="22">22 - Energía, Agua y Gas</option>
+                <option value="23">23 - Construcción</option>
+                <option value="31-33">31-33 - Manufacturas</option>
+                <option value="43">43 - Comercio Mayorista</option>
+                <option value="46">46 - Comercio Minorista</option>
+                <option value="48-49">48-49 - Transporte y Almacenamiento</option>
+                <option value="51">51 - Medios e Información</option>
+                <option value="52">52 - Financiero y Seguros</option>
+                <option value="53">53 - Inmobiliario y Alquiler</option>
+                <option value="54">54 - Científico y Técnico</option>
+                <option value="55">55 - Corporativos</option>
+                <option value="56">56 - Servicios de Apoyo</option>
+                <option value="61">61 - Servicios Educativos</option>
+                <option value="62">62 - Salud y Asistencia</option>
+                <option value="71">71 - Recreación y Cultura</option>
+                <option value="72">72 - Hospedaje y Alimentos</option>
+                <option value="81">81 - Otros Servicios</option>
+                <option value="93">93 - Gobiernos y Org.</option>
+              </select>
+            </div>
+            <div id="filter-sector-desc" style="font-size: 0.62rem; color: var(--text-muted); line-height: 1.3; font-style: italic; margin-top: -0.5rem; margin-bottom: 0.2rem; min-height: 28px; border-left: 2px solid var(--border-glass); padding-left: 0.4rem;">
+              Todos los sectores económicos registrados.
+            </div>
+
+            <div class="filter-group" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label for="filter-actividad" class="hud-label" style="font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; font-weight: 600;">Actividad (Código)</label>
+              <select id="filter-actividad" class="glass-select w-full" style="font-size:0.78rem; padding:0.4rem 0.8rem; height:36px; width: 100%;">
+                <option value="Todos">Todas las Actividades</option>
+              </select>
+            </div>
+            <div id="filter-actividad-desc" style="font-size: 0.62rem; color: var(--text-muted); line-height: 1.3; font-style: italic; margin-top: -0.5rem; margin-bottom: 0.2rem; min-height: 28px; border-left: 2px solid var(--border-glass); padding-left: 0.4rem;">
+              Todas las clases de actividades registradas.
+            </div>
+
+            <div class="filter-group" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label for="filter-suelo" class="hud-label" style="font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; font-weight: 600;">Uso de Suelo (SEDUVI)</label>
+              <select id="filter-suelo" class="glass-select w-full" style="font-size:0.78rem; padding:0.4rem 0.8rem; height:36px; width: 100%;">
+                <option value="Todos">Todos los Usos de Suelo</option>
+                <option value="H">H - Habitacional</option>
+                <option value="HC">HC - Habitacional con Comercio</option>
+                <option value="I">I - Industrial / Logística</option>
+                <option value="E">E - Equipamiento Comercial</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion Item 0: Capas SSC (Carto-Visor) -->
+        <div class="hud-section active" id="hud-section-ssc">
+          <div class="hud-section-header" onclick="toggleHudSection('ssc')">
+            <h4><i data-lucide="shield" class="text-primary"></i> Seguridad Ciudadana (SSC)</h4>
+            <i data-lucide="chevron-down" class="toggle-icon"></i>
+          </div>
+          <div class="hud-section-content">
+            <div class="ssc-toggles">
+              <label><input type="checkbox" id="ssc-toggle-sectores" checked> Sectores</label>
+              <label><input type="checkbox" id="ssc-toggle-cuadrantes" checked> Cuadrantes</label>
+            </div>
+            <div class="filter-group" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label for="ssc-filter-alcaldia" class="hud-label ssc-label">Alcaldía</label>
+              <select id="ssc-filter-alcaldia" class="glass-select w-full ssc-select"></select>
+            </div>
+            <div class="filter-group" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label for="ssc-filter-sector" class="hud-label ssc-label">Sector policial</label>
+              <select id="ssc-filter-sector" class="glass-select w-full ssc-select"></select>
+            </div>
+            <div id="ssc-stats" class="ssc-stats">Cargando capas…</div>
+            <div id="ssc-legend" class="ssc-legend"></div>
+            <p class="ssc-help">Acerca el mapa para ver los cuadrantes y haz clic en uno para ver su ficha.</p>
+          </div>
+        </div>
+
+        <!-- Accordion Item 2: Cargar Información Espacial (Uploader) -->
+        <div class="hud-section" id="hud-section-uploader">
+          <div class="hud-section-header" onclick="toggleHudSection('uploader')">
+            <h4><i data-lucide="upload-cloud" class="text-primary"></i> Importar Datos (CSV)</h4>
+            <i data-lucide="chevron-down" class="toggle-icon"></i>
+          </div>
+          
+          <div class="hud-section-content">
+            <p class="form-help" style="margin: 0; font-size: 0.7rem; line-height: 1.4; color: var(--text-muted);">Sube archivos CSV de establecimientos mercantiles (con columnas: `nombre`, `giro`, `latitud`, `longitud`).</p>
+            
+            <div class="drop-zone" id="csv-drop-zone" style="margin-top: 0.2rem;">
+              <i data-lucide="file-spreadsheet" class="drop-icon"></i>
+              <span>Arrastra aquí tu CSV o haz clic</span>
+              <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+            </div>
+            
+            <div class="uploader-status" id="uploader-status" style="display: none; margin-top: 0.4rem;">
+              <i data-lucide="check" class="text-low"></i>
+              <span id="uploader-status-text">--</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Map Coordinates HUD -->
+      <div class="map-hud-overlay coordinate-hud glass-card">
+        <div class="hud-item">
+          <span class="hud-label">Latitud</span>
+          <span id="hud-lat" class="hud-value mono">19.43260</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-item">
+          <span class="hud-label">Longitud</span>
+          <span id="hud-lng" class="hud-value mono">-99.13320</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-item">
+          <span class="hud-label">Zoom</span>
+          <span id="hud-zoom" class="hud-value mono">12.0</span>
+        </div>
+      </div>
+
+      <div class="map-instructions-toast glass-card">
+        <i data-lucide="info" class="text-info"></i>
+        <span>Haz clic en un establecimiento del mapa para auditar su uso de suelo.</span>
+      </div>
+
+      <!-- Dashboard Sidebar Panel (Floating Glass Panel) -->
+      <aside class="dashboard-sidebar glass-card" id="dashboard-sidebar">
+        <!-- Close button for mobile views -->
+        <button class="close-sidebar-btn" id="close-sidebar-btn">
+          <i data-lucide="x"></i>
+        </button>
+
+        <!-- Dynamic Content Controller -->
+        <div class="sidebar-scrollable-content">
+          
+          <!-- STATE 1: Empty / Prompt User / Comparative View -->
+          <div id="panel-empty" class="panel-state active">
+            <div class="empty-state-content" style="padding-bottom: 0;">
+              <div class="empty-icon-pulse" style="border: none; background: none; animation: none; width: auto; height: auto;">
+                <div style="width:120px;height:120px;border-radius:24px;background:var(--color-primary);display:flex;align-items:center;justify-content:center;color:#fff;margin:0 auto 0.5rem"><i data-lucide="map" style="width:64px;height:64px"></i></div>
+              </div>
+              <h3>Análisis Territorial CDMX</h3>
+              <p>Réplica académica del repositorio abierto <a href="https://github.com/avilaYael/RadarMX" target="_blank" rel="noopener">avilaYael/RadarMX</a> con las capas de sectores y cuadrantes de la SSC (2026). Los comercios, mercados y zonas de uso de suelo son datos de ejemplo del repo original. No es un sitio oficial.</p>
+              
+              <div class="sample-locations" style="margin-bottom: 1.5rem;">
+                <p class="sample-title">Corredores de Prueba:</p>
+                <button class="btn btn-outline sample-btn" data-lat="19.4326" data-lng="-99.1332">Centro Histórico (Alta Densidad)</button>
+                <button class="btn btn-outline sample-btn" data-lat="19.4302" data-lng="-99.1925">Polanco (Corredor Mixto)</button>
+                <button class="btn btn-outline sample-btn" data-lat="19.3621" data-lng="-99.2612">Santa Fe (Habitacional/Oficinas)</button>
+                <button class="btn btn-outline sample-btn" data-lat="19.4975" data-lng="-99.1680">Industrial Vallejo (Logística)</button>
+              </div>
+            </div>
+
+            <!-- COMPARATOR PANEL INTEGRATED IN HOME VIEW -->
+            <div class="comparison-panel-box">
+              <h4 class="history-title" style="border-top: 1px dashed var(--border-glass); padding-top: 1.2rem; margin-top: 0.5rem;">
+                <i data-lucide="bar-chart-3" class="text-primary"></i>
+                Comparación Territorial de Alcaldías
+              </h4>
+              
+              <div class="comparison-selectors">
+                <div class="select-group">
+                  <label for="compare-a">Alcaldía A</label>
+                  <select id="compare-a" class="glass-select w-full">
+                    <option value="Cuauhtémoc" selected>Cuauhtémoc</option>
+                    <option value="Miguel Hidalgo">Miguel Hidalgo</option>
+                    <option value="Álvaro Obregón">Álvaro Obregón</option>
+                    <option value="Azcapotzalco">Azcapotzalco</option>
+                  </select>
+                </div>
+                
+                <div class="select-group">
+                  <label for="compare-b">Alcaldía B</label>
+                  <select id="compare-b" class="glass-select w-full">
+                    <option value="Cuauhtémoc">Cuauhtémoc</option>
+                    <option value="Miguel Hidalgo" selected>Miguel Hidalgo</option>
+                    <option value="Álvaro Obregón">Álvaro Obregón</option>
+                    <option value="Azcapotzalco">Azcapotzalco</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Comparison Card Grid -->
+              <div class="compare-results-grid">
+                <div class="compare-row">
+                  <div class="compare-col-val" id="comp-val-pop-a">--</div>
+                  <div class="compare-col-lbl">Población</div>
+                  <div class="compare-col-val" id="comp-val-pop-b">--</div>
+                </div>
+                <div class="compare-row">
+                  <div class="compare-col-val" id="comp-val-est-a">--</div>
+                  <div class="compare-col-lbl">Establecimientos</div>
+                  <div class="compare-col-val" id="comp-val-est-b">--</div>
+                </div>
+                <div class="compare-row">
+                  <div class="compare-col-val" id="comp-val-mkt-a">--</div>
+                  <div class="compare-col-lbl">Mercados</div>
+                  <div class="compare-col-val" id="comp-val-mkt-b">--</div>
+                </div>
+                <div class="compare-row">
+                  <div class="compare-col-val" id="comp-val-comp-a">--%</div>
+                  <div class="compare-col-lbl">Cumplimiento SEDUVI</div>
+                  <div class="compare-col-val" id="comp-val-comp-b">--%</div>
+                </div>
+                <div class="compare-row">
+                  <div class="compare-col-val" id="comp-val-emp-a">--</div>
+                  <div class="compare-col-lbl">Trabajadores</div>
+                  <div class="compare-col-val" id="comp-val-emp-b">--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 2: Loading Analysis -->
+          <div id="panel-loading" class="panel-state">
+            <div class="loading-state-content">
+              <div class="pulse-ring-container">
+                <div class="pulse-ring"></div>
+                <div class="pulse-ring-inner">
+                  <i data-lucide="shield-alert" class="loading-icon"></i>
+                </div>
+              </div>
+              <h3 class="glow-text">Cruzando Datos SEDUVI & DENUE...</h3>
+              <div class="loading-steps">
+                <div class="step-item done" id="step-coords">
+                  <i data-lucide="check-circle" class="step-check"></i>
+                  <span>Calculando coordenadas de predio</span>
+                </div>
+                <div class="step-item pending" id="step-geocoding">
+                  <i data-lucide="loader" class="step-loader animate-spin"></i>
+                  <span>Buscando zona en Catastro SEDUVI</span>
+                </div>
+                <div class="step-item pending" id="step-weather">
+                  <i data-lucide="circle" class="step-dot"></i>
+                  <span>Cruzando actividad comercial (DENUE)</span>
+                </div>
+                <div class="step-item pending" id="step-metrics">
+                  <i data-lucide="circle" class="step-dot"></i>
+                  <span>Evaluando correspondencia de uso de suelo</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 3: Report Display (Zoning Compliance Audit) -->
+          <div id="panel-report" class="panel-state">
+            <div class="report-header">
+              <div class="report-badge" id="report-compliance-badge">
+                <i data-lucide="file-check-2"></i>
+                <span>Establecimiento Auditado</span>
+              </div>
+              <h2 id="report-company-name">Restaurante Masaryk Gourmet</h2>
+              <div class="report-coords-bar mono">
+                <span>RFC: <strong id="report-company-rfc">LAN120405A12</strong></span>
+              </div>
+            </div>
+
+            <!-- SECTION: Establishment Profile -->
+            <section class="report-section">
+              <h3 class="section-title">
+                <i data-lucide="info"></i>
+                Perfil Comercial (DENUE)
+              </h3>
+              <div class="demographics-grid">
+                <div class="demo-card">
+                  <i data-lucide="tag" class="demo-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Giro Comercial</span>
+                    <span class="demo-value" id="report-sector">Alimentos</span>
+                  </div>
+                </div>
+                <div class="demo-card">
+                  <i data-lucide="users" class="demo-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Empleados Registrados</span>
+                    <span class="demo-value" id="report-employees">45</span>
+                  </div>
+                </div>
+                <div class="demo-card">
+                  <i data-lucide="calendar" class="demo-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Año de Registro</span>
+                    <span class="demo-value" id="report-founded">2015</span>
+                  </div>
+                </div>
+                <div class="demo-card">
+                  <i data-lucide="shield-check" class="demo-icon" id="status-fiscal-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Estatus SAT</span>
+                    <span class="demo-value" id="report-status-fiscal">Activa</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECTION: Land Use Zoning & Compliance  -->
+            <section class="report-section">
+              <h3 class="section-title">
+                <i data-lucide="map"></i>
+                Zonificación de Suelo (SEDUVI)
+              </h3>
+              
+              <div class="metric-progress-card" style="margin-bottom: 1rem;">
+                <div class="metric-card-header">
+                  <span>Dictamen de Uso de Suelo</span>
+                  <span id="audit-verdict-badge" class="risk-badge badge-low">Cumple</span>
+                </div>
+                <div class="progress-bar-container" style="margin-top: 0.5rem;">
+                  <div class="progress-bar" id="audit-verdict-progress" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <div class="demographics-grid">
+                <div class="demo-card">
+                  <i data-lucide="hash" class="demo-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Clave Catastral Zona</span>
+                    <span class="demo-value" id="report-zoning-type">HC-4-30</span>
+                  </div>
+                </div>
+                <div class="demo-card">
+                  <i data-lucide="navigation" class="demo-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Sector / Alcaldía</span>
+                    <span class="demo-value" id="report-company-zone">Polanco, Miguel Hidalgo</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="compliance-alerts-list" id="compliance-alerts-list" style="margin-top: 1rem;">
+                <!-- Will be populated dynamically with compliance report cards -->
+              </div>
+            </section>
+
+            <!-- SECTION: Profitability (Graph) -->
+            <section class="report-section">
+              <h3 class="section-title">
+                <i data-lucide="trending-up"></i>
+                Desempeño e Ingresos Trimestrales
+              </h3>
+              
+              <div class="demographics-grid" style="margin-bottom: 1.2rem;">
+                <div class="demo-card">
+                  <i data-lucide="dollar-sign" class="demo-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Ingresos Anuales Est.</span>
+                    <span class="demo-value" id="report-revenue">--</span>
+                  </div>
+                </div>
+                <div class="demo-card">
+                  <i data-lucide="percent" class="demo-icon"></i>
+                  <div class="demo-info">
+                    <span class="demo-label">Margen de Ganancia</span>
+                    <span class="demo-value" id="report-margin">--%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chart-container">
+                <canvas id="coverChart"></canvas>
+              </div>
+            </section>
+            
+            <!-- Export & Action Buttons -->
+            <div class="action-footer">
+              <button id="btn-export-json" class="btn btn-outline w-full">
+                <i data-lucide="download"></i>
+                Exportar Reporte
+              </button>
+              <button id="btn-reset-map" class="btn btn-primary w-full">
+                <i data-lucide="refresh-cw"></i>
+                Nueva Auditoría
+              </button>
+            </div>
+
+          </div>
+
+          <!-- HISTORIC SECTION -->
+          <div class="history-section" id="sidebar-history-section">
+            <h4 class="history-title">
+              <i data-lucide="history"></i>
+              Establecimientos Auditados Recientemente
+            </h4>
+            <div class="history-list" id="history-items">
+              <p class="history-empty">No hay auditorías recientes.</p>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+    </main>
+
+    <!-- Mapbox API Token Configuration Modal (Glassmorphic Modal Popup) -->
+    <div class="modal-overlay" id="modal-settings">
+      <div class="modal-content glass-card animate-zoom-in">
+        <div class="modal-header">
+          <h3>
+            <i data-lucide="settings" class="text-primary"></i>
+            Configuración de Llave Mapbox
+          </h3>
+          <button id="btn-close-settings" class="modal-close-btn">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>La herramienta utiliza de forma gratuita las capas base vectoriales de **CartoDB** para el prototipo sin token. Si tienes tu propia cuenta de Mapbox, puedes ingresar tu Access Token para activar sus capas oficiales (Calles, Satelital, Terreno 3D).</p>
+          
+          <div class="form-group">
+            <label for="mapbox-token-input">Mapbox Access Token:</label>
+            <input type="password" id="mapbox-token-input" placeholder="pk.eyJ1Ijo..." autocomplete="off">
+            <span class="form-help">Consigue una llave en <a href="https://mapbox.com" target="_blank" rel="noopener">mapbox.com</a>.</span>
+          </div>
+
+          <div class="alert alert-warning">
+            <i data-lucide="alert-triangle"></i>
+            <span>La clave se guarda en tu navegador (`localStorage`) y nunca se comparte fuera de la aplicación.</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-clear-token" class="btn btn-outline">Limpiar Token</button>
+          <button id="btn-save-token" class="btn btn-primary">Guardar Clave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript App -->
+</body>
+</html>
